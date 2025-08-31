@@ -13,8 +13,6 @@ OffsetFromImageDetectionY := 35
 offsetInsertSlotsY := 30
 
 ; color definitions
-ColorStripSlot1 := 0x606164
-ColorStripSlot := 0x646568
 ColorEmptyInsertSlot := 0x222426
 ColorFilledInsertSlot := 0x247187
 
@@ -35,38 +33,43 @@ FindInsert(){
     ; save mouse position
     MouseGetPos &origX, &origY
 
+    ; Call InsertFX() with position of the first slot
     InsertFX(X + OffsetFromImageDetectionX, Y + OffsetFromImageDetectionY)
 
     ; restore original mouse position
     MouseMove origX, origY, 0
   }
 }
+
 InsertFX(x, y) {
-    ; target coordinates (adjust offset as needed)
 
-    MouseMove x,y
-
-    ; get the pixel color at that position
+    ; get the pixel color at the insert slot position
     color := PixelGetColor(x, y, "RGB")
 
+    ;MsgBox "Color at (" x "," y "): got " Format("0x{:06X}", color)
+  
     ; check if the color matches
-    if (color = ColorStripSlot || color = ColorStripSlot1) {
-        ; open Inserts
-        MouseMove x-10, y-offsetInsertSlotsY
-        Click "Left"
-        
-        ; wait for Cubase to repaint (adjust ms if needed)
-        Sleep 50  
-
-        FindInsert()
-    } 
-    else if (color = ColorFilledInsertSlot) {
+    if (color = ColorFilledInsertSlot) {
+        ;Call InsertFX() with the position of the next slot
         InsertFX(x,y+offsetInsertSlotsY)
     }
     else if (color = ColorEmptyInsertSlot) {
+        ; Click on the first slot
+        MouseMove x,y
+        sleep 10
         Click "Left"
     }    
     else {
-        MsgBox "unknown Color at (" x "," y "): got " Format("0x{:06X}", color)
+        ;MsgBox "Inserts Closed Color at (" x "," y "): got " Format("0x{:06X}", color)
+
+        ; open Inserts
+        MouseMove x-10, y-offsetInsertSlotsY
+        Sleep 10
+        Click "Left"
+        
+        ; wait for Cubase to repaint (adjust ms if needed) and restart 
+        Sleep 100  
+
+        FindInsert()
     }
 }
