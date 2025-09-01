@@ -8,68 +8,73 @@ CoordMode "Mouse"
 CoordMode "Pixel"
 
 ; Fixed Offsets (might need to be changed on different resolutions)
-OffsetFromImageDetectionX := 125
-OffsetFromImageDetectionY := 35
 offsetInsertSlotsY := 30
+OffsetDetectionArrowXOpen := 156
+OffsetDetectionArrowYOpen := 35
+
 
 ; color definitions
-ColorEmptyInsertSlot := 0x222426
-ColorFilledInsertSlot := 0x247187
+ColorArrow := 0xC8C8C8 
+
+; FindText References
+ClosedInserts:="<>*159$63.zzzzzzzzzzzzzz7zzzzzzzzzszzzzzzzzzz7zzzzzybzzszzzzzzoDzz68S3UsYUTzsk10M30Y0zz668uC8SUDzsll1k17o7zz6CA208yXzzsllsFz7pzzz6C/U7Myzzzsll0M37rzzz6C87UMzzzzzzzzzzzw"
+OpenInserts:="|<>*158$65.zzzzzzzzzzzzzzszzzzzzzzzzlzzzzzzq0TzXzzzzzzA0zz7zzzzzyQ1zyAEw71l8s7zwM0UA1UFsDzskl7Fl3nkzzlXW3U2DblzzX76104TDbzz6CD2DsyTjzyAQL0ClwzzzwMsUA1Xtzzzsll0w37vzzzzzzzzzzw"
 
 #HotIf WinActive("ahk_exe Cubase14.exe")   ; adjust EXE if needed
 ^f::
-{
-    FindInsert()
+{   
+    ; save mouse position
+    MouseGetPos &origX, &origY
+
+    FindInsert(0)
+
+    ; restore original mouse position
+    MouseMove origX, origY, 0
 }
 
 #HotIf
 
-FindInsert(){
+; Enable for debugging
+; F2::Reload
 
-  Text:="|<>*155$41.zzzzzzz7zzzzzyDzzzzzwTzzzzzszzzzzzlW7UsC9X041UA3668uC8SAQEQ0FwMsk80XsllsFz7lXWs1qDX741UAT6C87UMzzzzzzzw"
+FindInsert(breakFlag){
 
-  if (ok:=FindText(&X, &Y, 70-150000, 503-150000, 70+150000, 503+150000, 0, 0, Text))
+  if (ok:=FindText(&X, &Y, 70-150000, 503-150000, 70+150000, 503+150000, 0, 0, OpenInserts))
   {
-    ; save mouse position
-    MouseGetPos &origX, &origY
-
-    ; Call InsertFX() with position of the first slot
-    InsertFX(X + OffsetFromImageDetectionX, Y + OffsetFromImageDetectionY)
-
-    ; restore original mouse position
-    MouseMove origX, origY, 0
+    InsertFX(X+OffsetDetectionArrowXOpen,Y+OffsetDetectionArrowYOpen)
   }
+  else if (ok:=FindText(&X, &Y, 70-150000, 503-150000, 70+150000, 503+150000, 0, 0, ClosedInserts))
+  {
+    if(breakFlag){
+        MsgBox "Something went wrong could not open inserts"
+        return
+    }
+    ; Click on Inserts
+    MouseMove X,Y
+    Click
+    ; move mouse away (to prevent hover look) and search again for insert
+    MouseMove X+200,Y
+    sleep 30
+    FindInsert(1)
+  }
+  else {
+    ;MsgBox "found nothing"
+  }
+
 }
 
-InsertFX(x, y) {
 
-    ; get the pixel color at the insert slot position
+InsertFX(x,y) {
+    
     color := PixelGetColor(x, y, "RGB")
+    ; MsgBox "InsertFX at (" x "," y "): got " Format("0x{:06X}", color)
 
-    ;MsgBox "Color at (" x "," y "): got " Format("0x{:06X}", color)
-  
-    ; check if the color matches
-    if (color = ColorFilledInsertSlot) {
-        ;Call InsertFX() with the position of the next slot
+    if (color = ColorArrow){
+        ;MsgBox "Occupied Slot"
         InsertFX(x,y+offsetInsertSlotsY)
-    }
-    else if (color = ColorEmptyInsertSlot) {
-        ; Click on the first slot
-        MouseMove x,y
-        sleep 10
-        Click "Left"
-    }    
-    else {
-        ;MsgBox "Inserts Closed Color at (" x "," y "): got " Format("0x{:06X}", color)
-
-        ; open Inserts
-        MouseMove x-10, y-offsetInsertSlotsY
-        Sleep 10
-        Click "Left"
-        
-        ; wait for Cubase to repaint (adjust ms if needed) and restart 
-        Sleep 100  
-
-        FindInsert()
+    } else {
+        ;MsgBox "Free Slot"
+        MouseMove x-20,y
+        Click
     }
 }
