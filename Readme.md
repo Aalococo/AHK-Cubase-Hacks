@@ -14,8 +14,8 @@ This can send midi to a CubaseGeneric controller. You need to have midiloop inst
 
 ### Hotkeys
 
-F11: Launches SPAN
-F12: Launches Psyscope
+F11: Launches ControlRoom Insert 1
+F12: Launches ConotrolRoom Insert 2
 
 ## InsertFX
 
